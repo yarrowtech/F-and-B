@@ -136,6 +136,11 @@ export const downloadBillingHistoryExcel = async (params = {}) => {
   window.URL.revokeObjectURL(url);
 };
 
+export const syncOfflineBill = async (payload) => {
+  const res = await API.post("/billing/offline-sync", payload);
+  return res.data.data;
+};
+
 export const createManualBill = async (payload) => {
   const res = await API.post("/billing/manual", payload);
   return res.data.data;

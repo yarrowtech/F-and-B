@@ -17,6 +17,7 @@ import AccountantDashboard from "./AccountantDashboard";
 import AccountantMessage from "./AccountantMessage";
 import AccountantNotification from "./AccountantNotification";
 import AccountantDailySalesReport from "./AccountantDailySalesReport";
+import OfflineStatusBar from "./OfflineStatusBar";
 
 /* ─── Profile Popup ─── */
 function AccountantProfileButton() {
@@ -218,6 +219,7 @@ const Accountant = () => {
             ref={mainRef}
             className="flex-1 overflow-y-auto bg-white dark:bg-neutral-800 p-3 sm:p-4 2xl:p-6 pb-24 2xl:pb-6"
           >
+            <OfflineStatusBar />
             {renderContent()}
           </main>
         </div>

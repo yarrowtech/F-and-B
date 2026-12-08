@@ -692,6 +692,8 @@ const deductInventoryForManualBill = async ({
   userId,
   userName,
   session,
+  // Offline bills are already sold: take what stock there is instead of failing.
+  allowShortfall = false,
 }) => {
   // Test orders must not touch real stock.
   if (isTestModeActive()) return;
@@ -703,7 +705,7 @@ const deductInventoryForManualBill = async ({
       : [];
 
     for (const ingredient of ingredients) {
-      const requiredQty =
+      let requiredQty =
         Number(ingredient.quantity || 0) * Number(orderItem.quantity || 0);
 
       if (!requiredQty) continue;
@@ -716,7 +718,13 @@ const deductInventoryForManualBill = async ({
       }).session(session);
 
       if (!inventory) {
+        if (allowShortfall) continue;
         throw new Error("Inventory item not found for selected menu item");
+      }
+
+      if (allowShortfall) {
+        requiredQty = Math.min(requiredQty, Number(inventory.quantity || 0));
+        if (!requiredQty) continue;
       }
 
       if (inventory.quantity < requiredQty) {
@@ -1198,7 +1206,7 @@ const getInbox = async (req, res) => {
 const getBillingSettings = async (req, res) => {
   try {
     const restaurant = await Restaurant.findById(req.user.restaurant)
-      .select("name restaurantType billingTemplate testMode")
+      .select("name restaurantType billingTemplate testMode address phone gstNo billingStartNumber nextBillNumber")
       .lean();
 
     if (!restaurant) {
@@ -1209,6 +1217,13 @@ const getBillingSettings = async (req, res) => {
       restaurant: {
         _id: restaurant._id,
         name: restaurant.name,
+        address: restaurant.address || "",
+        phone: restaurant.phone || "",
+        gstNo: restaurant.gstNo || "",
+        nextBillNumber: Math.max(
+          Number(restaurant.billingStartNumber) || 1,
+          Number(restaurant.nextBillNumber) || 1
+        ),
         restaurantType: restaurant.restaurantType || "HYBRID",
         testMode: restaurant.testMode === true,
         billingTemplate: getBillingTemplate(restaurant),
@@ -1243,6 +1258,7 @@ const createManualBill = async (req, res) => {
         complimentaryType = "NONE",
       complimentaryItems = [],
       complimentaryNote = "",
+      offlineId,
     } = req.body;
 
     if (!Array.isArray(items) || items.length === 0) {
@@ -1384,6 +1400,7 @@ const createManualBill = async (req, res) => {
           restaurant: req.user.restaurant,
           billNo: await allocateBillNumber(req.user.restaurant, session),
           order: order._id,
+          offlineId: typeof offlineId === "string" ? offlineId.slice(0, 64) : undefined,
           accountant: req.user.id,
           generatedBy: req.user.id,
           generatedAt: now,
@@ -2954,6 +2971,8 @@ const generatePublicBillPDF = async (req, res) => {
     return sendError(res, "Failed to generate bill PDF", 500);
   }
 };
+
+export { calculateManualBillTotals, deductInventoryForManualBill, normalizePaymentMethod };
 
 export default {
   voidBill,

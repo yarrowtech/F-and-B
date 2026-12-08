@@ -51,8 +51,11 @@ import billingController from "../controllers/billing.Controller.js";
 import auth from "../middlewares/auth.middleware.js";
 import { getAccountantSalesReport } from "../controllers/accountantSales.controller.js";
 import allowRoles from "../middlewares/role.middleware.js";
+import { syncOfflineBill } from "../controllers/offlineBilling.controller.js";
 
 const router = express.Router();
+
+router.post("/offline-sync", auth, allowRoles("accountant"), syncOfflineBill);
 
 router.get(
   "/public/:id/pdf",

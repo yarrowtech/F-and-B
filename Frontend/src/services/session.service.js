@@ -1,4 +1,6 @@
 const SESSION_TIMEOUT_MS = 4 * 24 * 60 * 60 * 1000;
+// An idle device with no internet stays logged in for 15 days instead of 4.
+const OFFLINE_TIMEOUT_MS = 15 * 24 * 60 * 60 * 1000;
 const LAST_ACTIVITY_KEY = "authLastActivity";
 const PROJECT_ANALYTICS_SESSION_KEY = "projectAnalyticsSessionId";
 const PROJECT_ANALYTICS_LAST_PAGE_KEY = "projectAnalyticsLastPageView";
@@ -32,7 +34,8 @@ export const hasSessionTimedOut = () => {
   const lastActivity = Number(localStorage.getItem(LAST_ACTIVITY_KEY));
   if (!lastActivity) return true;
 
-  return Date.now() - lastActivity > SESSION_TIMEOUT_MS;
+  const timeout = navigator.onLine ? SESSION_TIMEOUT_MS : OFFLINE_TIMEOUT_MS;
+  return Date.now() - lastActivity > timeout;
 };
 
 export const clearAuthSession = () => {

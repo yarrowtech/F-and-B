@@ -12,6 +12,43 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
 });
 
+/* ---------- Offline app cache (API calls are never cached) ---------- */
+const APP_CACHE = "app-shell-v1";
+
+const cacheApp = async () => {
+  const list = await fetch("/precache.json", { cache: "no-store" }).then((res) => res.json());
+  const wanted = [...new Set(["/index.html", "/manifest.webmanifest", "/favicon.png", ...list])];
+  const cache = await caches.open(APP_CACHE);
+  await Promise.all(
+    wanted.map(async (url) => {
+      if (url.startsWith("/assets/") && (await cache.match(url))) return;
+      await cache.add(new Request(url, { cache: "reload" }));
+    })
+  );
+  // Drop files left over from older builds.
+  const keep = new Set(wanted);
+  for (const request of await cache.keys()) {
+    if (!keep.has(new URL(request.url).pathname)) await cache.delete(request);
+  }
+};
+
+self.addEventListener("message", (event) => {
+  if (event.data === "cache-app") event.waitUntil(cacheApp().catch(() => {}));
+});
+
+// Network first; the cached copy is used only when the network fails.
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api") || url.pathname.startsWith("/socket.io")) return;
+
+  const fallback = request.mode === "navigate" ? "/index.html" : url.pathname;
+  event.respondWith(
+    fetch(request).catch(async () => (await caches.match(fallback)) || Response.error())
+  );
+});
+
 self.addEventListener("push", (event) => {
   let data = {};
   try {

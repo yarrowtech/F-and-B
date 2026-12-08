@@ -16,20 +16,22 @@ import {
 } from "react-icons/fa";
 
 import {
-  createManualBill,
   customizeBill,
   downloadBillingHistoryExcel,
   downloadBillPdf,
   getBillPrintBundle,
-  getBillingHistory,
-  getBillingInbox,
-  getBillingSettings,
   markBillPaid,
-  settleManualBill,
   voidBill,
 } from "../../services/billing.service";
 import { isAgentReachable, printJobsOnThisDevice } from "../../services/localPrint.service";
-import { getMenu } from "../../services/menu.service";
+import {
+  createManualBill,
+  getBillingHistory,
+  getBillingInbox,
+  getBillingSettings,
+  settleManualBill,
+  getMenu,
+} from "../../services/offlineBilling.service";
 import { changeOrderTable } from "../../services/order.service";
 import { getTables } from "../../services/table.service";
 import AccountantTableBilling from "./AccountantTableBilling";

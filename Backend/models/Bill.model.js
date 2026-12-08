@@ -114,6 +114,12 @@ const billSchema = new mongoose.Schema(
       required: true,
     },
 
+    // Set on bills made without internet; stops the same bill syncing twice.
+    offlineId: {
+      type: String,
+      default: undefined,
+    },
+
     paidAt: {
       type: Date,
       default: null,
@@ -301,6 +307,10 @@ const billSchema = new mongoose.Schema(
 billSchema.plugin(testModePlugin);
 
 billSchema.index({ restaurant: 1, billNo: 1 }, { unique: true });
+billSchema.index(
+  { restaurant: 1, offlineId: 1 },
+  { unique: true, partialFilterExpression: { offlineId: { $type: "string" } } }
+);
 billSchema.index({ restaurant: 1, paymentStatus: 1, paidAt: 1 });
 billSchema.index({ restaurant: 1, paymentStatus: 1, paymentMethod: 1, paidAt: 1 });
 billSchema.index({ restaurant: 1, accountant: 1, paidAt: 1 });
