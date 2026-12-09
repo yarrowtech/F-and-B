@@ -36,3 +36,16 @@ export const allocateDailyKotNumber = async ({
     dailySerial: Number(counter?.lastSerial || 1),
   };
 };
+
+// KOTs printed offline already have numbers: online numbering carries on after them.
+export const advanceKotCounter = async ({ restaurantId, kots = [], session = null }) => {
+  for (const kot of kots) {
+    const number = Math.floor(Number(kot?.number));
+    if (!(number > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(kot.dateKey)) continue;
+    await KotDailyCounter.updateOne(
+      { restaurant: restaurantId, dateKey: kot.dateKey },
+      { $max: { lastSerial: number } },
+      { upsert: true, session }
+    );
+  }
+};

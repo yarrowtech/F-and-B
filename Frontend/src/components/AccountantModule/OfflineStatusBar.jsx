@@ -61,7 +61,7 @@ export default function OfflineStatusBar() {
     >
       <span>
         {online ? "Online" : "No internet"}
-        {pending > 0 && ` · ${pending} bill${pending === 1 ? "" : "s"} waiting to sync`}
+        {pending > 0 && ` · ${pending} waiting to sync`}
       </span>
       {failed && <span className="text-red-700">{failed.billNo}: {failed.error}</span>}
       {pending > 0 && (

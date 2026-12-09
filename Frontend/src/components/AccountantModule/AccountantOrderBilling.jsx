@@ -19,9 +19,7 @@ import {
   customizeBill,
   downloadBillingHistoryExcel,
   downloadBillPdf,
-  getBillPrintBundle,
   markBillPaid,
-  voidBill,
 } from "../../services/billing.service";
 import { isAgentReachable, printJobsOnThisDevice } from "../../services/localPrint.service";
 import {
@@ -31,6 +29,8 @@ import {
   getBillingSettings,
   settleManualBill,
   getMenu,
+  getBillPrintBundle,
+  voidBill,
 } from "../../services/offlineBilling.service";
 import { changeOrderTable } from "../../services/order.service";
 import { getTables } from "../../services/table.service";

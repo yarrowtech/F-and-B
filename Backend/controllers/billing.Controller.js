@@ -15,7 +15,8 @@ import crypto from "crypto";
 import mongoose from "mongoose";
 import PDFDocument from "pdfkit";
 import ExcelJS from "exceljs";
-import { allocateDailyKotNumber } from "../utils/kotSerial.js";
+import { allocateDailyKotNumber, getKotDateKey } from "../utils/kotSerial.js";
+import KotDailyCounter from "../models/KotDailyCounter.model.js";
 import { isTestModeActive } from "../utils/testMode.js";
 import { invalidateCacheNamespaces } from "../utils/cacheStore.js";
 import logger from "../utils/pinoLogger.js";
@@ -1213,8 +1214,16 @@ const getBillingSettings = async (req, res) => {
       return sendError(res, "Restaurant not found", 404);
     }
 
+    const kotDateKey = getKotDateKey();
+    const kotCounter = await KotDailyCounter.findOne({
+      restaurant: req.user.restaurant,
+      dateKey: kotDateKey,
+    }).lean();
+
     return sendSuccess(res, {
       restaurant: {
+        kotDateKey,
+        lastKotNumber: Number(kotCounter?.lastSerial || 0),
         _id: restaurant._id,
         name: restaurant.name,
         address: restaurant.address || "",
@@ -2972,7 +2981,13 @@ const generatePublicBillPDF = async (req, res) => {
   }
 };
 
-export { calculateManualBillTotals, deductInventoryForManualBill, normalizePaymentMethod };
+export {
+  buildTableBillFields,
+  calculateManualBillTotals,
+  deductInventoryForManualBill,
+  getBillingTemplate,
+  normalizePaymentMethod,
+};
 
 export default {
   voidBill,

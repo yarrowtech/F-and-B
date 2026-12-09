@@ -2,19 +2,21 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { FaArrowLeft, FaCheck, FaMinus, FaPlus, FaPrint, FaSearch, FaTimes } from "react-icons/fa";
 import {
+  getBillPrintBundle,
+  voidBill as voidTableBill,
+  getBillingHistory as getTableBillingHistory,
+  getBillingSettings,
+  getMenu,
+} from "../../services/offlineBilling.service";
+import {
+  editTableOrderItems,
   generateTableBill,
   generateTableFinalBill,
-  editTableOrderItems,
-  getBillingSettings,
-  getBillPrintBundle,
-  getTableBillingHistory,
   getTableBoard,
   getTableOpenBill,
   settleTableBill,
-  voidTableBill,
-} from "../../services/billing.service";
+} from "../../services/offlineTable.service";
 import { printJobsOnThisDevice } from "../../services/localPrint.service";
-import { getMenu } from "../../services/menu.service";
 
 const DEFAULT_PAYMENT_METHODS = ["CASH", "CARD", "UPI"];
 

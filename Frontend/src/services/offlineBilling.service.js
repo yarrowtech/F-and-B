@@ -10,6 +10,7 @@ import {
   repeatBillReceiptText,
   repeatKotReceiptText,
 } from "./offlineReceipts";
+import { cacheOpenTables } from "./offlineTable.service";
 
 export const OFFLINE_LIMIT_DAYS = 15;
 export const OFFLINE_EVENT = "offline-bills-changed";
@@ -51,7 +52,7 @@ const currentUser = () => {
     return {};
   }
 };
-const restaurantId = () => {
+export const restaurantId = () => {
   const user = currentUser();
   return String(user?.restaurant?._id || user?.restaurant || user?.restaurantId || "");
 };
@@ -75,6 +76,13 @@ export const refreshOfflineData = async () => {
   if ((await getPendingBills()).length === 0 && settings.restaurant.nextBillNumber) {
     await writeMeta(`lastNo:${id}`, settings.restaurant.nextBillNumber - 1);
   }
+  if (settings.restaurant.restaurantType === "ACCOUNTANT_BILLING") {
+    const board = await billingApi.getTableBoard();
+    await writeMeta(`board:${id}`, board);
+    await cacheOpenTables(board);
+  }
+  await noteKot(settings.restaurant.lastKotNumber, settings.restaurant.kotDateKey);
+  await writeMeta(`history:${id}`, await billingApi.getBillingHistory());
   // Ask the browser not to evict unsynced bills when disk space runs low.
   navigator.storage?.persist?.();
   changed();
@@ -91,7 +99,7 @@ export const getPendingBills = async () => {
 };
 
 /* Numbers and stores the bill in one transaction, so two tabs cannot share a number. */
-const saveOfflineBill = async (build) => {
+export const saveOfflineBill = async (build) => {
   let saved;
   await run(["bills", "meta"], "readwrite", (tx) => {
     const meta = tx.objectStore("meta");
@@ -126,6 +134,14 @@ export const syncPendingBills = () => {
   syncing = (async () => {
     for (const bill of await getPendingBills()) {
       try {
+        if (bill.kind === "void") {
+          await uploadVoid(bill);
+          continue;
+        }
+        if (bill.kind === "table") {
+          await uploadTable(bill);
+          continue;
+        }
         const { offlineId, billNo, createdAt, cashierId, payload } = bill;
         const result = await billingApi.syncOfflineBill({
           ...payload, offlineId, billNo, createdAt, cashierId,
@@ -170,11 +186,11 @@ export const syncPendingBills = () => {
    Calls used by the billing screen. Same inputs and outputs as the
    server ones; they fall back to this device when there is no internet.
 ========================================================= */
-const noNetwork = (error) => !navigator.onLine || !error.response;
+export const noNetwork = (error) => !navigator.onLine || !error.response;
 const getRecord = (id) =>
   run("bills", "readonly", (tx) => tx.objectStore("bills").get(id));
-const readMeta = (key) => run("meta", "readonly", (tx) => tx.objectStore("meta").get(key));
-const writeMeta = (key, value) =>
+export const readMeta = (key) => run("meta", "readonly", (tx) => tx.objectStore("meta").get(key));
+export const writeMeta = (key, value) =>
   run("meta", "readwrite", (tx) => tx.objectStore("meta").put(value, key));
 
 // Server first; keep the answer, and return it when the server cannot be reached.
@@ -196,13 +212,114 @@ export const getMenu = (id) => cached("menu", () => menuApi.getMenu(id));
 export const getBillingInbox = () => cached("inbox", billingApi.getBillingInbox);
 
 export const getBillingHistory = async () => {
-  const waiting = (await getPendingBills()).map((record) => record.bill);
+  const records = await getPendingBills();
+  const waiting = records
+    .map((record) => record.bill)
+    .filter((bill) => bill?.paymentStatus === "PAID")
+    .reverse();
+  const voids = new Set(records.filter((r) => r.kind === "void").map((r) => r.billId));
+  // Void requests not uploaded yet show as awaiting admin.
+  const mark = (bills) =>
+    bills.map((bill) =>
+      voids.has(bill._id) ? { ...bill, voidRequest: { status: "PENDING" } } : bill
+    );
   try {
-    return [...waiting, ...(await cached("history", billingApi.getBillingHistory))];
+    return mark([...waiting, ...(await cached("history", billingApi.getBillingHistory))]);
   } catch (error) {
-    if (waiting.length) return waiting;
+    if (waiting.length) return mark(waiting);
     throw error;
   }
+};
+
+/* Reprint: from the server when possible, otherwise built from the saved bill. */
+export const getBillPrintBundle = async (billId) => {
+  const record = await getRecord(billId);
+  if (!record) {
+    try {
+      const serverId = (await readMeta(`synced:${billId}`)) || billId;
+      return await billingApi.getBillPrintBundle(serverId);
+    } catch (error) {
+      if (!noNetwork(error)) throw error;
+    }
+  }
+
+  const saved =
+    record?.bill ||
+    (await readMeta(`history:${restaurantId()}`))?.find((bill) => bill._id === billId);
+  if (!saved) throw new Error("This bill is not saved on this device");
+
+  const data = await getOfflineData();
+  const names = new Map((data?.menu || []).map((item) => [item._id, item.name]));
+  const bill = {
+    ...saved,
+    restaurant: saved.restaurant?.name ? saved.restaurant : data?.restaurant,
+    order: {
+      ...saved.order,
+      items: (saved.order?.items || []).map((item) => ({
+        ...item,
+        name: item.menuItem?.name || item.name || names.get(item.menuItem),
+      })),
+    },
+  };
+  const billPrintJob = printJob(`reprint-${billId}`, buildBillReceiptText(bill));
+  return { bill, billPrintJob, printJobs: [billPrintJob] };
+};
+
+/* A void still needs admin approval; offline the request waits on this device. */
+export const voidBill = async (billId, reason) => {
+  const record = await getRecord(billId);
+  const serverId = (await readMeta(`synced:${billId}`)) || billId;
+  if (!record && navigator.onLine) {
+    try {
+      return await billingApi.voidBill(serverId, reason);
+    } catch (error) {
+      if (!noNetwork(error)) throw error;
+    }
+  }
+  await putRecord({
+    offlineId: `void-${billId}`,
+    kind: "void",
+    billId,
+    reason,
+    billNo: record?.billNo || "",
+    createdAt: new Date().toISOString(),
+    restaurantId: restaurantId(),
+  });
+  return { _id: billId, voidRequest: { status: "PENDING", reason } };
+};
+
+const uploadVoid = async (record) => {
+  const serverId = (await readMeta(`synced:${record.billId}`)) || record.billId;
+  try {
+    await billingApi.voidBill(serverId, record.reason);
+  } catch (error) {
+    // 409: a request is already waiting for the admin.
+    if (error.response?.status !== 409) throw error;
+  }
+  await run("bills", "readwrite", (tx) => tx.objectStore("bills").delete(record.offlineId));
+};
+
+/* Daily KOT numbers continue offline, using the same day as the server (IST). */
+const today = () =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+
+export const noteKot = async (number, dateKey) => {
+  if (!dateKey) return;
+  const key = `kot:${restaurantId()}:${dateKey}`;
+  const last = (await readMeta(key)) || 0;
+  await writeMeta(key, Math.max(last, Number(number) || 0)).catch(console.error);
+};
+
+export const nextKot = async () => {
+  const dateKey = today();
+  const number = ((await readMeta(`kot:${restaurantId()}:${dateKey}`)) || 0) + 1;
+  await noteKot(number, dateKey);
+  return { number, dateKey };
 };
 
 const printJob = (id, receiptText) => ({ _id: id, receiptText, printerName: "", status: "LOCAL" });
@@ -237,6 +354,8 @@ const createOnDevice = async (input, offlineId) => {
   if ((await readMeta(`lastNo:${restaurantId()}`)) === undefined) {
     throw new Error("Connect to the internet once so this device learns the next bill number");
   }
+
+  payload.kot = await nextKot();
 
   const record = await saveOfflineBill(({ billNo, createdAt }) => {
     const orderItems = items.map((item) => ({
@@ -283,7 +402,7 @@ const createOnDevice = async (input, offlineId) => {
         buildManualKotReceiptText({
           order: bill.order,
           restaurant,
-          dailyKotNumber: bill.billNo,
+          dailyKotNumber: payload.kot.number,
         }),
         getKotCopyCount(template.kotCopyCount)
       )
@@ -299,10 +418,10 @@ export const createManualBill = async (input) => {
   if (navigator.onLine && !waiting) {
     try {
       const created = await billingApi.createManualBill({ ...input, offlineId });
-      const number = Number((created?.bill || created)?.billNo);
-      if (Number.isInteger(number)) {
-        await writeMeta(`lastNo:${restaurantId()}`, number).catch(console.error);
-      }
+      await noteBillNumber((created?.bill || created)?.billNo);
+      const kot = created?.kotPrintJob?.payload;
+      await noteKot(kot?.dailyKotNumber, kot?.kotDateKey);
+      refreshOfflineData().catch(console.error);
       return created;
     } catch (error) {
       if (!noNetwork(error)) throw error;
@@ -334,4 +453,51 @@ export const settleManualBill = async (billId, choice) => {
         )
       : null,
   };
+};
+
+export const putRecord = async (record) => {
+  const version = (record.version || 0) + 1;
+  await run("bills", "readwrite", (tx) => tx.objectStore("bills").put({ ...record, version }));
+  changed();
+};
+
+export const noteBillNumber = async (billNo) => {
+  const number = Number(billNo);
+  if (!Number.isInteger(number)) return;
+  const key = `lastNo:${restaurantId()}`;
+  const last = (await readMeta(key)) || 0;
+  await writeMeta(key, Math.max(last, number)).catch(console.error);
+};
+
+const uploadTable = async (record) => {
+  const { offlineId, serverBillId, tableId, billNo, createdAt, charges, cancellations, kots, bill } = record;
+  const result = await billingApi.syncOfflineTable({
+    offlineId,
+    serverBillId,
+    tableId,
+    billNo,
+    createdAt,
+    charges,
+    cancellations,
+    kots,
+    status: bill.paymentStatus,
+    billPrintedAt: bill.billPrintedAt,
+    paidAt: bill.paidAt,
+    paymentMethod: bill.paymentMethod,
+    cardLast4: bill.cardLast4,
+    items: bill.order.items.map((item) => ({
+      ...item,
+      menuItem: item.menuItem?._id || item.menuItem,
+    })),
+  });
+  // Keep the record if the table changed during the upload; it goes up next time.
+  const latest = await getRecord(offlineId);
+  if (latest?.version !== record.version) {
+    await putRecord({ ...latest, serverBillId: result._id });
+    return;
+  }
+  await run(["bills", "meta"], "readwrite", (tx) => {
+    tx.objectStore("meta").put(result._id, `synced:${bill._id}`);
+    tx.objectStore("bills").delete(offlineId);
+  });
 };

@@ -141,6 +141,11 @@ export const syncOfflineBill = async (payload) => {
   return res.data.data;
 };
 
+export const syncOfflineTable = async (payload) => {
+  const res = await API.post("/billing/offline-table-sync", payload);
+  return res.data.data;
+};
+
 export const createManualBill = async (payload) => {
   const res = await API.post("/billing/manual", payload);
   return res.data.data;

@@ -7,6 +7,7 @@ import Restaurant from "../models/Restaurant.model.js";
 import logger from "../utils/pinoLogger.js";
 import { invalidateCacheNamespaces } from "../utils/cacheStore.js";
 import { isTestModeActive } from "../utils/testMode.js";
+import { advanceKotCounter } from "../utils/kotSerial.js";
 import {
   calculateManualBillTotals,
   deductInventoryForManualBill,
@@ -32,7 +33,7 @@ export const syncOfflineBill = async (req, res) => {
     serviceCharge = 0, extraCharge = 0, extraChargeReason = "",
     showServiceCharge, showPackagingCharge,
     complimentaryType = "NONE", complimentaryItems = [], complimentaryNote = "",
-    customerPhone = "", customerEmail = "", cardLast4 = "",
+    customerPhone = "", customerEmail = "", cardLast4 = "", kot,
   } = req.body;
 
   if (typeof offlineId !== "string" || !offlineId || offlineId.length > 64) {
@@ -103,9 +104,19 @@ export const syncOfflineBill = async (req, res) => {
         readyAt: paidAt,
         servedAt: paidAt,
         paidAt,
+        kot: kot?.number
+          ? {
+              mode: true,
+              printed: true,
+              printedAt: paidAt,
+              dailySerial: Number(kot.number),
+              dailyKey: String(kot.dateKey),
+            }
+          : undefined,
       }],
       { session }
     );
+    await advanceKotCounter({ restaurantId: restaurant, kots: [kot], session });
 
     const totals = calculateManualBillTotals({
       orderItems: order.items,

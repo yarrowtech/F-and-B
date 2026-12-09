@@ -52,10 +52,12 @@ import auth from "../middlewares/auth.middleware.js";
 import { getAccountantSalesReport } from "../controllers/accountantSales.controller.js";
 import allowRoles from "../middlewares/role.middleware.js";
 import { syncOfflineBill } from "../controllers/offlineBilling.controller.js";
+import { syncOfflineTable } from "../controllers/offlineTable.controller.js";
 
 const router = express.Router();
 
 router.post("/offline-sync", auth, allowRoles("accountant"), syncOfflineBill);
+router.post("/offline-table-sync", auth, allowRoles("accountant"), syncOfflineTable);
 
 router.get(
   "/public/:id/pdf",

@@ -1,6 +1,45 @@
 // Copied from Backend/controllers/billing.Controller.js so offline bills total and
 // print exactly like online ones. Change both together.
 
+const clean = (value) => String(value ?? "").replace(/[\x00-\x1f\x7f]/g, " ").trim();
+
+// Validate the entire request before changing any order lines.
+const planItemCancellations = (items, changes) => {
+  if (!Array.isArray(changes) || !changes.length) throw new Error("No changes to save");
+  const seen = new Set();
+  return changes.map((change) => {
+    const id = String(change.itemId || "");
+    if (seen.has(id)) throw new Error("An item can only be changed once per request");
+    seen.add(id);
+    const item = items.find((entry) => String(entry._id) === id);
+    if (!item || item.status === "CANCELLED") throw new Error("Item not found on this table");
+    const quantity = change.quantity;
+    if (!Number.isInteger(quantity) || quantity < 0 || quantity >= item.quantity) {
+      throw new Error("Enter a lower whole-number quantity. Use Add Item to add more.");
+    }
+    const reason = typeof change.reason === "string" ? clean(change.reason) : "";
+    if (!reason || reason.length > 500) throw new Error("A cancellation reason of 1–500 characters is required");
+    if (change.previousQuantity !== item.quantity) throw new Error("Item quantity changed. Refresh the table and try again.");
+    return { item, quantity, cancelledQuantity: item.quantity - quantity, reason };
+  });
+};
+
+const cancellationReceipt = ({ restaurantName, table, orderNo, event, isTest = false }) => {
+  const wrap = (value) => clean(value).match(/.{1,32}/g) || [""];
+  const time = new Date(event.cancelledAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+  return [
+    ...(isTest ? ["*** TEST KOT ***"] : []),
+    "*** CANCELLATION KOT ***", ...wrap(restaurantName),
+    ...wrap(`Table: ${table} / Order: ${orderNo}`), ...wrap(`Cancellation: ${event._id}`),
+    `Time: ${time} IST`, ...wrap(`By: ${event.cancelledByName}`),
+    "--------------------------------", "CANCEL THESE QUANTITIES ONLY",
+    ...event.items.flatMap((item) => [
+      ...wrap(`${item.quantity} x ${item.name}`),
+      ...wrap(`Reason: ${item.reason}`),
+    ]), "--------------------------------", "DO NOT PREPARE CANCELLED ITEMS",
+  ].join("\n") + "\n".repeat(9) + "\x1d\x56\x00";
+};
+
 const BILL_TIMEZONE = "Asia/Kolkata";
 
 const asMoney = (value) => Number(value || 0).toFixed(2);
@@ -458,6 +497,77 @@ const buildManualKotReceiptText = ({ order, restaurant, dailyKotNumber }) => {
   );
 };
 
+const buildTableBillFields = ({ order, body = {}, bill = null, template = {} }) => {
+  const orderItems = getBillableOrderItems(order);
+  const has = (key) => body[key] !== undefined && body[key] !== null;
+
+  let complimentaryType = has("complimentaryType")
+    ? body.complimentaryType
+    : bill?.complimentaryType || "NONE";
+  let complimentaryMenuIds = has("complimentaryItems")
+    ? normalizeIdList(body.complimentaryItems).map(String)
+    : orderItems
+        .filter((item) =>
+          (bill?.complimentaryItems || []).some((id) => String(id) === String(item._id))
+        )
+        .map((item) => String(item.menuItem));
+
+  const totals = calculateManualBillTotals({
+    orderItems,
+    complimentaryType,
+    complimentaryItems: complimentaryMenuIds,
+    cgstRate: body.cgstRate ?? bill?.cgstRate ?? template.cgstRate,
+    sgstRate: body.sgstRate ?? bill?.sgstRate ?? template.sgstRate,
+    serviceCharge: body.serviceCharge ?? bill?.serviceCharge ?? 0,
+    packagingCharge: body.packagingCharge ?? bill?.packagingCharge ?? 0,
+    extraCharge: body.extraCharge ?? bill?.extraCharge ?? 0,
+    discount: body.discount ?? bill?.discountValue ?? 0,
+    discountType: body.discountType ?? bill?.discountType ?? "AMOUNT",
+  });
+
+  const selected = new Set(complimentaryMenuIds);
+  const complimentaryOrderItems =
+    complimentaryType === "FULL_ORDER"
+      ? orderItems
+      : complimentaryType === "ITEMS"
+        ? orderItems.filter((item) => selected.has(String(item.menuItem)))
+        : [];
+  const finalComplimentaryType =
+    complimentaryOrderItems.length > 0 ? complimentaryType : "NONE";
+
+  const fields = {
+    itemsTotal: totals.itemsTotal,
+    taxableAmount: totals.taxableAmount,
+    cgstRate: totals.cgstRate,
+    sgstRate: totals.sgstRate,
+    cgst: totals.cgst,
+    sgst: totals.sgst,
+    serviceCharge: totals.serviceCharge,
+    packagingCharge: totals.packagingCharge,
+    extraCharge: totals.extraCharge,
+    extraChargeReason:
+      totals.extraCharge > 0
+        ? sanitizeText(has("extraChargeReason") ? body.extraChargeReason : bill?.extraChargeReason)
+        : "",
+    discount: totals.discount,
+    discountType: totals.discountType,
+    discountValue: totals.discountValue,
+    complimentaryType: finalComplimentaryType,
+    complimentaryItems: complimentaryOrderItems.map((item) => item._id),
+    complimentaryAmount: totals.complimentaryAmount,
+    complimentaryNote:
+      finalComplimentaryType === "NONE"
+        ? ""
+        : sanitizeText(has("complimentaryNote") ? body.complimentaryNote : bill?.complimentaryNote),
+    totalAmount: totals.totalAmount,
+  };
+  if (has("customerPhone")) fields.customerPhone = sanitizeText(body.customerPhone);
+  if (has("customerEmail")) fields.customerEmail = sanitizeText(body.customerEmail).toLowerCase();
+  if (typeof body.showServiceCharge === "boolean") fields.showServiceCharge = body.showServiceCharge;
+  if (typeof body.showPackagingCharge === "boolean") fields.showPackagingCharge = body.showPackagingCharge;
+  return fields;
+};
+
 const buildSettlementReceiptText = (bill, { cashReceived = 0 } = {}) => {
   const width = 32;
   const restaurant = bill.restaurant || {};
@@ -504,4 +614,7 @@ export {
   repeatKotReceiptText,
   getKotCopyCount,
   getBillingTemplate,
+  buildTableBillFields,
+  planItemCancellations,
+  cancellationReceipt,
 };
