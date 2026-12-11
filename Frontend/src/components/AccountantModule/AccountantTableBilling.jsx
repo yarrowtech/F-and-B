@@ -16,6 +16,7 @@ import {
   getTableOpenBill,
   settleTableBill,
 } from "../../services/offlineTable.service";
+import { scopedUser } from "../../services/billingScope";
 import { printJobsOnThisDevice } from "../../services/localPrint.service";
 
 const DEFAULT_PAYMENT_METHODS = ["CASH", "CARD", "UPI"];
@@ -34,7 +35,7 @@ const num = (value) => {
 
 const getRestaurantId = () => {
   try {
-    const user = JSON.parse(localStorage.getItem("user") || "{}");
+    const user = scopedUser();
     return user?.restaurant?._id || user?.restaurant || user?.restaurantId || "";
   } catch {
     return "";

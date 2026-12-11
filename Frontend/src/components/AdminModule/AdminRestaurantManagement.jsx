@@ -13,10 +13,10 @@ import { removeEmployeeFromRestaurant } from "../../services/employee.service";
    MODAL WRAPPER
 ═══════════════════════════════════ */
 const Modal = ({ title, onClose, children, wide }) => (
-  <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
+  <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4">
     <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
     <div
-      className={`relative z-10 max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl dark:bg-gray-800 sm:mx-4 sm:rounded-2xl sm:p-7 ${
+      className={`relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl dark:bg-gray-800 sm:mx-4 sm:rounded-2xl sm:p-7 ${
         wide ? "sm:max-w-3xl" : "sm:max-w-lg"
       }`}
     >

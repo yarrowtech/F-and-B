@@ -879,14 +879,14 @@ export default function AdminStaffManagement() {
 
       {showAddForm && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
           onClick={handleCancelAdd}
           role="dialog"
           aria-modal="true"
           aria-label="Add staff"
         >
           <div
-            className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white shadow-2xl sm:max-w-4xl sm:rounded-2xl"
+            className="max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-white shadow-2xl sm:max-w-4xl sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <form onSubmit={handleAddEmployee}>
@@ -1116,7 +1116,7 @@ export default function AdminStaffManagement() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 pt-5 sm:flex sm:justify-end">
+                <div className="grid grid-cols-2 gap-3 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex sm:justify-end">
                   <button
                     type="button"
                     onClick={handleCancelAdd}
@@ -1142,7 +1142,7 @@ export default function AdminStaffManagement() {
       {/* EMPLOYEE DETAILS MODAL */}
       {showEmployeeDetails && editingEmployee && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
           onClick={() => {
             setShowEmployeeDetails(false);
             setEditingEmployee(null);
@@ -1152,7 +1152,7 @@ export default function AdminStaffManagement() {
           aria-label="Employee details"
         >
           <div
-            className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white shadow-2xl sm:max-w-4xl sm:rounded-xl"
+            className="max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-white shadow-2xl sm:max-w-4xl sm:rounded-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b bg-white px-4 py-4 sm:items-center sm:px-6">
@@ -1442,7 +1442,7 @@ export default function AdminStaffManagement() {
               </div>
 
               {/* Footer Actions */}
-              <div className="mt-6 grid grid-cols-2 gap-3 sm:flex sm:justify-end">
+              <div className="mt-6 pb-[max(1rem,env(safe-area-inset-bottom))] grid grid-cols-2 gap-3 sm:flex sm:justify-end">
                 <button
                   type="button"
                   onClick={() => {
@@ -1677,7 +1677,7 @@ export default function AdminStaffManagement() {
       {/* HISTORY MODAL */}
       {historyOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Deleted staff history"
@@ -1687,7 +1687,7 @@ export default function AdminStaffManagement() {
           }}
         >
           <div
-            className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white shadow-2xl sm:mx-4 sm:max-w-4xl sm:rounded-2xl"
+            className="max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-white shadow-2xl sm:mx-4 sm:max-w-4xl sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b bg-white px-4 py-4 sm:items-center sm:px-6">
@@ -1782,7 +1782,7 @@ export default function AdminStaffManagement() {
       {/* DELETE CONFIRM MODAL */}
 {/* DELETE CONFIRM MODAL (FULL UPDATED) */}
 {confirmDelete && (
-  <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+  <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/30 p-0 backdrop-blur-sm sm:items-center sm:p-4">
     
     <div
       className="w-full rounded-t-2xl bg-white p-5 shadow-2xl sm:mx-4 sm:max-w-lg sm:rounded-2xl sm:p-8"

@@ -34,6 +34,7 @@ import {
 } from "../../services/offlineBilling.service";
 import { changeOrderTable } from "../../services/order.service";
 import { getTables } from "../../services/table.service";
+import { scopedUser } from "../../services/billingScope";
 import AccountantTableBilling from "./AccountantTableBilling";
 
 const formatCurrency = (value) =>
@@ -890,7 +891,7 @@ function ClassicAccountantOrderBilling() {
   const selectedTemplate = selectedBill
     ? getBillingTemplate(selectedBill.restaurant)
     : defaultBillingTemplate;
-  const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
+  const storedUser = scopedUser();
   const userRestaurant =
     typeof storedUser?.restaurant === "object" ? storedUser.restaurant : null;
   const loadedRestaurant =
@@ -1021,7 +1022,7 @@ function ClassicAccountantOrderBilling() {
   useEffect(() => {
     const loadMenu = async () => {
       try {
-        const user = JSON.parse(localStorage.getItem("user") || "{}");
+        const user = scopedUser();
         const restaurantId =
           user?.restaurant?._id || user?.restaurant || user?.restaurantId;
 
@@ -4425,7 +4426,7 @@ function ClassicAccountantOrderBilling() {
 export default function AccountantOrderBilling() {
   const [restaurantType, setRestaurantType] = useState(() => {
     try {
-      const user = JSON.parse(localStorage.getItem("user") || "{}");
+      const user = scopedUser();
       return String(
         user?.restaurant?.restaurantType || user?.restaurantType || ""
       ).toUpperCase();

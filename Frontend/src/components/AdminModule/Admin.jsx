@@ -336,7 +336,8 @@ const AdminVendorDirectory = lazy(() => import("./AdminVendorDirectory"));
 const AdminVendorStorefront = lazy(() => import("./AdminVendorStorefront"));
 const AdminSystemUsage = lazy(() => import("./AdminSystemUsage"));
 
-import { FaAddressBook, FaStamp, FaStar, FaBox, FaEnvelope, FaChartBar, FaHandshake, FaHeadset, FaHeartbeat, FaSignOutAlt, FaStickyNote, FaTachometerAlt, FaUserCircle, FaUsers, FaUtensils, FaClipboardList, FaCogs } from "react-icons/fa";
+import { FaAddressBook, FaStamp, FaStar, FaBox, FaEnvelope, FaChartBar, FaHandshake, FaHeadset, FaHeartbeat, FaSignOutAlt, FaStickyNote, FaTachometerAlt, FaUserCircle, FaUsers, FaUtensils, FaClipboardList, FaCogs, FaFileInvoiceDollar } from "react-icons/fa";
+import AdminBilling from "./AdminBilling";
 import { Moon, Sun } from "lucide-react";
 import API from "../../services/api";
 import {
@@ -454,6 +455,7 @@ const BOTTOM_NAV = [
   { key: "system-usage", label: "Usage",    icon: FaHeartbeat },
   { key: "menu",       label: "Menu",       icon: FaClipboardList },
   { key: "table",      label: "Table",      icon: FaUtensils },
+  { key: "billing",    label: "Billing",    icon: FaFileInvoiceDollar },
   { key: "feedback",   label: "Feedback",   icon: FaStar },
   { key: "stamp",      label: "Stamp",      icon: FaStamp },
   { key: "crm",        label: "CRM",        icon: FaAddressBook },
@@ -640,6 +642,9 @@ const Admin = () => {
 
       case "table":
         return <TableManagement />;
+
+      case "billing":
+        return <AdminBilling />;
 
       case "feedback":
         return <AdminFeedback />;

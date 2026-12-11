@@ -303,12 +303,12 @@ const AdminFeedback = () => {
       )}
 
       {selectedFeedback && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
+        <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4">
           <div
             className="absolute inset-0 bg-black/40 backdrop-blur-sm"
             onClick={() => setSelectedFeedback(null)}
           />
-          <div className="relative z-10 max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl dark:bg-gray-800 sm:mx-4 sm:max-w-lg sm:rounded-2xl sm:p-7">
+          <div className="relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl dark:bg-gray-800 sm:mx-4 sm:max-w-lg sm:rounded-2xl sm:p-7">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-lg font-bold text-gray-800 dark:text-white">
@@ -407,12 +407,12 @@ const AdminFeedback = () => {
       )}
 
       {showSettingsModal && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
+        <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4">
           <div
             className="absolute inset-0 bg-black/40 backdrop-blur-sm"
             onClick={() => setShowSettingsModal(false)}
           />
-          <div className="relative z-10 max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl dark:bg-gray-800 sm:mx-4 sm:max-w-lg sm:rounded-2xl sm:p-7">
+          <div className="relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl dark:bg-gray-800 sm:mx-4 sm:max-w-lg sm:rounded-2xl sm:p-7">
             <div className="mb-5 flex items-start justify-between gap-3">
               <h2 className="text-lg font-bold text-gray-800 dark:text-white sm:text-xl">
                 Customize Feedback Form

@@ -1,4 +1,5 @@
 import axios from "axios";
+import { getBillingScope } from "./billingScope";
 import {
   clearAuthSession,
   enforceSession,
@@ -40,6 +41,9 @@ API.interceptors.request.use(
     if (token && !publicRequest) {
       config.headers = config.headers || {};
       config.headers.Authorization = `Bearer ${token}`;
+      // Admin billing: tell the server which of the admin's restaurants this is for.
+      const billingScope = getBillingScope();
+      if (billingScope) config.headers["x-restaurant-id"] = billingScope;
     }
 
     return config;

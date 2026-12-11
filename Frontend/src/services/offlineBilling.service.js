@@ -1,4 +1,5 @@
 import * as billingApi from "./billing.service";
+import { scopedUser } from "./billingScope";
 import * as menuApi from "./menu.service";
 import {
   buildBillReceiptText,
@@ -47,7 +48,7 @@ const run = async (stores, mode, work) => {
 
 const currentUser = () => {
   try {
-    return JSON.parse(localStorage.getItem("user") || "{}");
+    return scopedUser();
   } catch {
     return {};
   }

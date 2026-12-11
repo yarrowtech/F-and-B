@@ -1,5 +1,6 @@
 // Table billing without internet. Same inputs and outputs as the server calls.
 import * as billingApi from "./billing.service";
+import { scopedUser } from "./billingScope";
 import {
   buildBillReceiptText,
   buildManualKotReceiptText,
@@ -255,7 +256,7 @@ const cancelItems = async (tableId, changes) => {
   const order = structuredClone(session.bill.order);
   const planned = planItemCancellations(order.items, changes);
   const now = new Date().toISOString();
-  const user = JSON.parse(localStorage.getItem("user") || "{}");
+  const user = scopedUser();
   const tableNumber = String(order.table?.tableNumber || "");
   const event = {
     _id: newId(),

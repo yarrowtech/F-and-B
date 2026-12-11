@@ -145,6 +145,7 @@
 import express from "express";
 import auth from "../middlewares/auth.middleware.js";
 import allowRoles from "../middlewares/role.middleware.js";
+import adminRestaurantScope from "../middlewares/adminRestaurantScope.middleware.js";
 
 import {
   createOrder,
@@ -178,9 +179,9 @@ router.get("/waiter", auth, allowRoles("waiter"), getWaiterOrders);
 
 router.put("/:id/served", auth, allowRoles("waiter"), markServed);
 
-router.put("/:id/table", auth, allowRoles("waiter", "accountant"), changeOrderTable);
+router.put("/:id/table", auth, allowRoles("waiter", "accountant", "admin"), adminRestaurantScope(), changeOrderTable);
 
-router.put("/:id/join-tables", auth, allowRoles("waiter", "accountant"), setJoinedTables);
+router.put("/:id/join-tables", auth, allowRoles("waiter", "accountant", "admin"), adminRestaurantScope(), setJoinedTables);
 
 router.post("/:id/kot", auth, allowRoles("waiter"), printKOT);
 

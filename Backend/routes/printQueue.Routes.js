@@ -1,6 +1,7 @@
 import express from "express";
 import mongoose from "mongoose";
 import auth from "../middlewares/auth.middleware.js";
+import adminRestaurantScope from "../middlewares/adminRestaurantScope.middleware.js";
 import PrintJob from "../models/PrintJob.model.js";
 
 const router = express.Router();
@@ -19,7 +20,7 @@ const agentAuth = (req, res, next) => {
 };
 
 // Any logged-in device queues jobs for the restaurant's printer PC.
-router.post("/", auth, async (req, res) => {
+router.post("/", auth, adminRestaurantScope(false), async (req, res) => {
   try {
     const restaurant = userRestaurantId(req.user);
     if (!mongoose.isValidObjectId(restaurant)) {

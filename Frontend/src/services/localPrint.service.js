@@ -1,3 +1,4 @@
+import { getBillingScope } from "./billingScope";
 const getLocalPrintAgentUrl = () => {
   const runtimeConfiguredUrl =
     typeof window !== "undefined"
@@ -193,6 +194,7 @@ const queueJobsOnServer = async (jobs) => {
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
+      ...(getBillingScope() ? { "x-restaurant-id": getBillingScope() } : {}),
     },
     body: JSON.stringify({
       jobs: jobs.map((job) => ({

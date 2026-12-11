@@ -1089,6 +1089,7 @@ const getBillPrintBundle = async (req, res) => {
 
 const getAuthorizedRestaurantIds = async (req) => {
   if (req.user.role === "admin") {
+    if (req.scopedRestaurantId) return [req.scopedRestaurantId];
     return Restaurant.find({ admin: req.user.id }).distinct("_id");
   }
 

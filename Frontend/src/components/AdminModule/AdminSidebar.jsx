@@ -20,6 +20,7 @@ import {
   FaStar,
   FaStamp,
   FaAddressBook,
+  FaFileInvoiceDollar,
 } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 
@@ -74,6 +75,7 @@ const Sidebar = ({
     { name: "System Usage",        icon: FaHeartbeat,     key: "system-usage" },
     { name: "Menu Management",     icon: FaClipboardList, key: "menu" },
     { name: "Table Management",    icon: FaUtensils,      key: "table" },
+    { name: "Billing",             icon: FaFileInvoiceDollar, key: "billing" },
     { name: "Feedback",            icon: FaStar,          key: "feedback" },
     { name: "Stamp",               icon: FaStamp,         key: "stamp" },
     { name: "CRM",                 icon: FaAddressBook,   key: "crm" },

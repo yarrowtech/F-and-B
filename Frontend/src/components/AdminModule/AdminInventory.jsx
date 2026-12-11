@@ -877,7 +877,7 @@ const AdminInventory = ({
               <select
                 value={sectionCategoryFilter}
                 onChange={(e) => setSectionCategoryFilter(e.target.value)}
-                className="w-full rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-green-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                className="w-full rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm [&>option]:text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-green-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
               >
                 {sectionCategoryOptions.map((category) => (
                   <option key={category} value={category}>
@@ -972,7 +972,7 @@ const AdminInventory = ({
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="w-full px-4 py-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500 transition"
+                className="w-full px-4 py-2 text-sm [&>option]:text-sm border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500 transition"
               >
                 {categoryOptions.map((category) => (
                   <option key={category} value={category}>

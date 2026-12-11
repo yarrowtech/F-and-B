@@ -338,8 +338,8 @@ export default function AdminExploreVendors() {
             </div>
           </div>
 
-          <div className="flex gap-3">
-            <div className="relative min-w-[240px]">
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <div className="relative w-full sm:w-auto sm:min-w-[240px]">
               <Search
                 size={16}
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
@@ -353,7 +353,7 @@ export default function AdminExploreVendors() {
             </div>
             <button
               onClick={loadGlobalVendors}
-              className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-neutral-600 dark:text-gray-200 dark:hover:bg-neutral-700"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-neutral-600 dark:text-gray-200 dark:hover:bg-neutral-700"
             >
               <RefreshCw size={15} />
               Refresh

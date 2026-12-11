@@ -1,4 +1,5 @@
 // import axios from "axios";
+import { getBillingScope } from "./billingScope";
 
 // /* ===============================
 //    BASE API CONFIG
@@ -79,6 +80,8 @@ API.interceptors.request.use((req) => {
   const token = localStorage.getItem("token");
   if (token) {
     req.headers.Authorization = `Bearer ${token}`;
+    const billingScope = getBillingScope();
+    if (billingScope) req.headers["x-restaurant-id"] = billingScope;
   }
   return req;
 });

@@ -18,16 +18,16 @@ const ORDER_FILTERS = [
 ];
 
 const Modal = ({ title, onClose, children }) => (
-  <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
+  <div className="fixed inset-0 z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4">
     <div className="absolute inset-0 bg-slate-950/55 backdrop-blur-sm" onClick={onClose} />
-    <div className="relative z-10 max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-2xl ring-1 ring-slate-200 sm:max-w-2xl sm:rounded-3xl">
+    <div className="relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-2xl ring-1 ring-slate-200 sm:max-w-2xl sm:rounded-3xl">
       <div className="sticky top-0 flex items-start justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4 sm:items-center sm:px-6">
         <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">{title}</h2>
         <button onClick={onClose} className="rounded-full p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/60 hover:text-slate-700">
           <FaTimes />
         </button>
       </div>
-      <div className="px-5 py-5 sm:px-6 sm:py-6">{children}</div>
+      <div className="px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6">{children}</div>
     </div>
   </div>
 );

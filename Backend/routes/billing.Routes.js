@@ -51,13 +51,14 @@ import billingController from "../controllers/billing.Controller.js";
 import auth from "../middlewares/auth.middleware.js";
 import { getAccountantSalesReport } from "../controllers/accountantSales.controller.js";
 import allowRoles from "../middlewares/role.middleware.js";
+import adminRestaurantScope from "../middlewares/adminRestaurantScope.middleware.js";
 import { syncOfflineBill } from "../controllers/offlineBilling.controller.js";
 import { syncOfflineTable } from "../controllers/offlineTable.controller.js";
 
 const router = express.Router();
 
-router.post("/offline-sync", auth, allowRoles("accountant"), syncOfflineBill);
-router.post("/offline-table-sync", auth, allowRoles("accountant"), syncOfflineTable);
+router.post("/offline-sync", auth, allowRoles("accountant", "admin"), adminRestaurantScope(), syncOfflineBill);
+router.post("/offline-table-sync", auth, allowRoles("accountant", "admin"), adminRestaurantScope(), syncOfflineTable);
 
 router.get(
   "/public/:id/pdf",
@@ -69,14 +70,14 @@ router.get("/sales-report", auth, allowRoles("accountant"), getAccountantSalesRe
 router.get(
   "/settings",
   auth,
-  allowRoles("accountant"),
+  allowRoles("accountant", "admin"), adminRestaurantScope(),
   billingController.getBillingSettings
 );
 
 router.get(
   "/inbox",
   auth,
-  allowRoles("accountant"),
+  allowRoles("accountant", "admin"), adminRestaurantScope(),
   billingController.getInbox
 );
 
@@ -84,6 +85,7 @@ router.get(
   "/history",
   auth,
   allowRoles("accountant", "admin"),
+  adminRestaurantScope(false),
   billingController.getHistory
 );
 
@@ -91,83 +93,84 @@ router.get(
   "/history/excel",
   auth,
   allowRoles("accountant", "admin"),
+  adminRestaurantScope(false),
   billingController.exportBillingHistoryExcel
 );
 
 router.post(
   "/manual",
   auth,
-  allowRoles("accountant"),
+  allowRoles("accountant", "admin"), adminRestaurantScope(),
   billingController.createManualBill
 );
 
 router.get(
   "/tables",
   auth,
-  allowRoles("accountant"),
+  allowRoles("accountant", "admin"), adminRestaurantScope(),
   billingController.getTableBoard
 );
 
 router.get(
   "/table/:tableId/order",
   auth,
-  allowRoles("accountant"),
+  allowRoles("accountant", "admin"), adminRestaurantScope(),
   billingController.getTableOrder
 );
 
 router.post(
   "/table/:tableId/generate",
   auth,
-  allowRoles("accountant"),
+  allowRoles("accountant", "admin"), adminRestaurantScope(),
   billingController.generateTableBill
 );
 
 router.put(
   "/table/:tableId/items",
   auth,
-  allowRoles("accountant"),
+  allowRoles("accountant", "admin"), adminRestaurantScope(),
   billingController.editTableOrderItems
 );
 
 router.post(
   "/table/:tableId/bill",
   auth,
-  allowRoles("accountant"),
+  allowRoles("accountant", "admin"), adminRestaurantScope(),
   billingController.generateTableFinalBill
 );
 
 router.post(
   "/table/:tableId/settle",
   auth,
-  allowRoles("accountant"),
+  allowRoles("accountant", "admin"), adminRestaurantScope(),
   billingController.settleTableBill
 );
 
 router.post(
   "/:id/customize",
   auth,
-  allowRoles("accountant"),
+  allowRoles("accountant", "admin"), adminRestaurantScope(),
   billingController.customizeBill
 );
 
 router.get(
   "/:id/print-bundle",
   auth,
-  allowRoles("accountant"),
+  allowRoles("accountant", "admin"), adminRestaurantScope(),
   billingController.getBillPrintBundle
 );
 
 router.post(
   "/:id/pay",
   auth,
-  allowRoles("accountant"),
+  allowRoles("accountant", "admin"), adminRestaurantScope(),
   billingController.markPaid
 );
 
 router.post(
   "/:id/settle",
   auth,
-  allowRoles("accountant"),
+  allowRoles("accountant", "admin"), adminRestaurantScope(),
   billingController.settleManualBill
 );
 
